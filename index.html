@@ -1,0 +1,1766 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WRAPPED 2026 — Cinematic Edition</title>
+  <style>
+    :root {
+      --bg-dark: #040407;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.16);
+      --text-main: #ffffff;
+      --text-sub: rgba(255, 255, 255, 0.8);
+      --text-dim: rgba(255, 255, 255, 0.56);
+      --gold: #ffd166;
+      --lime: #c8ff3d;
+      --pink: #ff4d94;
+      --cyan: #38e8ff;
+      --emerald: #10e39e;
+      --letterbox: 0px;
+    }
+
+    body.cinema-bars { --letterbox: 34px; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Animated Stage Background */
+    .stage-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      transition: background 1s cubic-bezier(.22,1,.36,1);
+      background: radial-gradient(circle at 20% 20%, #2d1258 0%, #05050a 60%, #020204 100%);
+    }
+
+    .spotlight {
+      position: fixed;
+      width: 55vw;
+      height: 55vw;
+      max-width: 720px;
+      max-height: 720px;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 1;
+      transition: background 1s ease, transform 2.2s ease;
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+    .sp-1 { top: -18%; left: -12%; background: #ff2e82; }
+    .sp-2 { bottom: -18%; right: -12%; background: #00d2ff; animation-delay: -5s; }
+    .sp-3 { top: 32%; left: 36%; width: 34vw; height: 34vw; background: #ffd166; opacity: 0.22; animation-delay: -9s; }
+
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, -25px) scale(1.08); }
+      100% { transform: translate(-25px, 35px) scale(0.95); }
+    }
+
+    /* Film Grain & Vignette */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image:
+        repeating-radial-gradient(circle at 17% 32%, #fff 0, #000 1px, transparent 2px),
+        repeating-radial-gradient(circle at 83% 68%, #fff 0, #000 1px, transparent 2px);
+      background-size: 6px 6px, 9px 9px;
+      animation: grainShift 0.25s steps(3) infinite;
+    }
+    @keyframes grainShift {
+      0% { transform: translate(0,0); }
+      33% { transform: translate(-1px, 1px); }
+      66% { transform: translate(1px, -1px); }
+      100% { transform: translate(0,0); }
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(0,0,0,0.72) 100%);
+    }
+
+    /* Transition Flash + Lens Flare Sweep */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.75), rgba(200,255,61,0.18) 40%, transparent 72%);
+      opacity: 0;
+    }
+    .flash-overlay.fire { animation: flashBurst 0.55s cubic-bezier(.16,1,.3,1); }
+    @keyframes flashBurst {
+      0% { opacity: 0.9; transform: scale(0.9); }
+      100% { opacity: 0; transform: scale(1.25); }
+    }
+
+    .lens-flare {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 240px;
+      z-index: 59;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255,214,102,0.16), rgba(255,255,255,0.48), rgba(56,232,255,0.2), transparent);
+      transform: translateX(-140%) skewX(-18deg);
+      opacity: 0;
+    }
+    .lens-flare.sweep { animation: flareSweep 0.72s cubic-bezier(.22,1,.36,1); }
+    @keyframes flareSweep {
+      0% { opacity: 0; transform: translateX(-120%) skewX(-18deg); }
+      30% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(115vw) skewX(-18deg); }
+    }
+
+    /* Letterbox Bars */
+    .bar-top, .bar-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: var(--letterbox);
+      background: #000;
+      z-index: 45;
+      pointer-events: none;
+      transition: height 0.5s cubic-bezier(.22,1,.36,1);
+    }
+    .bar-top { top: 0; }
+    .bar-bottom { bottom: 0; }
+
+    /* Particles & Fireworks Canvas */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    #fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      pointer-events: none;
+    }
+
+    /* Curtain / Cinema Intro Overlay */
+    .curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: radial-gradient(circle at center, #141225 0%, #050508 68%, #000 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.8s cubic-bezier(.22,1,.36,1), transform 0.8s cubic-bezier(.22,1,.36,1);
+    }
+    .curtain.hidden {
+      opacity: 0;
+      transform: scale(1.08);
+      pointer-events: none;
+    }
+    .curtain-eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 18px;
+    }
+    .curtain-title {
+      font-size: clamp(50px, 9vw, 110px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 0.94;
+      background: linear-gradient(120deg, #fff 0%, #ffd166 42%, #c8ff3d 72%, #38e8ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 40px rgba(200,255,61,0.22));
+      margin-bottom: 16px;
+    }
+    .curtain-sub {
+      font-size: clamp(14px, 1.8vw, 18px);
+      color: var(--text-sub);
+      max-width: 560px;
+      margin-bottom: 34px;
+      line-height: 1.5;
+    }
+    .countdown-num {
+      font-size: clamp(92px, 18vw, 180px);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 60px rgba(200,255,61,0.65);
+      display: none;
+      animation: pulsePop 0.7s ease;
+    }
+    @keyframes pulsePop {
+      0% { transform: scale(1.5); opacity: 0; }
+      30% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.85); opacity: 0.25; }
+    }
+    .launch-btn {
+      background: linear-gradient(120deg, #c8ff3d, #ffd166);
+      color: #090b06;
+      border: none;
+      border-radius: 99px;
+      padding: 18px 40px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(200,255,61,0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: glowPulse 2.2s ease-in-out infinite;
+    }
+    .launch-btn:hover { transform: scale(1.06); box-shadow: 0 0 60px rgba(255,209,102,0.7); }
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 0 30px rgba(200,255,61,0.38); }
+      50% { box-shadow: 0 0 58px rgba(255,209,102,0.68); }
+    }
+    .curtain-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    /* Header Bar */
+    .top-bar {
+      position: fixed;
+      top: calc(var(--letterbox) + 0px);
+      left: 0;
+      right: 0;
+      z-index: 48;
+      padding: 12px 20px 8px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
+      transition: top 0.5s cubic-bezier(.22,1,.36,1);
+    }
+    .progress-row {
+      display: flex;
+      gap: 5px;
+      max-width: 1080px;
+      margin: 0 auto 10px;
+    }
+    .seg {
+      flex: 1;
+      height: 3.5px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.22);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .seg-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--gold), var(--lime));
+      transition: width 0.25s linear;
+    }
+    .header-meta {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+    }
+    .eq-bar {
+      width: 3px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--lime);
+      transition: height 0.1s;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .ctrl-pill {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      border-radius: 99px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: background 0.2s, transform 0.15s;
+    }
+    .ctrl-pill:hover { background: rgba(255,255,255,0.22); transform: translateY(-1px); }
+    .ctrl-pill.active { background: var(--lime); color: #090b06; border-color: transparent; }
+    select.ctrl-pill { outline: none; }
+    select.ctrl-pill option { background: #14141c; color: #fff; }
+
+    /* Main Viewport */
+    .app {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--letterbox) + 64px) 16px calc(var(--letterbox) + 34px);
+    }
+    .slides-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 1080px;
+      height: 100%;
+      max-height: 760px;
+      perspective: 1400px;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      backdrop-filter: blur(22px);
+      box-shadow: 0 32px 90px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.16);
+      padding: 34px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+      opacity: 0;
+      transform: scale(1.06) translateZ(-60px);
+      filter: blur(12px);
+      pointer-events: none;
+      transition:
+        opacity 0.65s cubic-bezier(.16,1,.3,1),
+        transform 0.72s cubic-bezier(.16,1,.3,1),
+        filter 0.65s cubic-bezier(.16,1,.3,1);
+    }
+    .slide.active {
+      opacity: 1;
+      transform: scale(1) translateZ(0);
+      filter: blur(0px);
+      pointer-events: auto;
+    }
+    .slide.active .reveal {
+      animation: riseIn 0.72s cubic-bezier(.16,1,.3,1) both;
+    }
+    .slide.active .reveal.d1 { animation-delay: 0.08s; }
+    .slide.active .reveal.d2 { animation-delay: 0.16s; }
+    .slide.active .reveal.d3 { animation-delay: 0.24s; }
+    .slide.active .reveal.d4 { animation-delay: 0.34s; }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(26px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .slide::-webkit-scrollbar { width: 5px; }
+    .slide::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 99px; }
+
+    /* Nav arrows */
+    .nav-arrow {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 42;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: background 0.2s, transform 0.18s;
+    }
+    .nav-arrow:hover { background: rgba(255,255,255,0.26); transform: translateY(-50%) scale(1.08); }
+    .nav-arrow.prev { left: 16px; }
+    .nav-arrow.next { right: 16px; }
+    .nav-arrow:disabled { opacity: 0.2; cursor: default; transform: translateY(-50%); }
+
+    /* Typography */
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    h1.hero {
+      font-size: clamp(46px, 7.6vw, 88px);
+      line-height: 0.94;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      margin-bottom: 16px;
+      text-shadow: 0 12px 38px rgba(0,0,0,0.45);
+    }
+    h2.title {
+      font-size: clamp(28px, 4.4vw, 48px);
+      line-height: 1.06;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+    .grad-text {
+      background: linear-gradient(120deg, #fff 0%, var(--gold) 45%, var(--lime) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .lead {
+      font-size: clamp(14.5px, 1.7vw, 17.5px);
+      line-height: 1.56;
+      color: var(--text-sub);
+      max-width: 660px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(120deg, var(--lime), var(--gold));
+      color: #090c06;
+      border: none;
+      border-radius: 99px;
+      padding: 14px 28px;
+      font-size: 14.5px;
+      font-weight: 900;
+      cursor: pointer;
+      width: fit-content;
+      transition: transform 0.18s, box-shadow 0.2s;
+      box-shadow: 0 12px 32px rgba(200,255,61,0.32);
+    }
+    .cta-btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 16px 40px rgba(255,209,102,0.5); }
+
+    /* Hero Layout */
+    .hero-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .polaroid-stack { position: relative; height: 370px; }
+    .polaroid {
+      position: absolute;
+      width: 185px;
+      background: #fff;
+      padding: 8px 8px 26px;
+      border-radius: 10px;
+      box-shadow: 0 26px 56px rgba(0,0,0,0.62);
+      cursor: pointer;
+      transition: transform 0.35s ease;
+    }
+    .polaroid:hover { z-index: 12 !important; transform: scale(1.08) rotate(0deg) !important; }
+    .polaroid img { width: 100%; height: 192px; object-fit: cover; border-radius: 6px; display: block; background: #181818; }
+    .polaroid span { display: block; margin-top: 7px; font-size: 11px; font-weight: 800; color: #191919; text-align: center; letter-spacing: 0.04em; }
+    .p1 { top: 8px; left: 4%; transform: rotate(-10deg); z-index: 2; }
+    .p2 { top: 40px; right: 4%; transform: rotate(8deg); z-index: 3; }
+    .p3 { bottom: 2px; left: 26%; transform: rotate(-2.5deg); z-index: 4; }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 22px;
+      padding: 22px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(255,255,255,0.14), transparent 65%);
+      pointer-events: none;
+    }
+    .stat-num { font-size: clamp(30px, 3.8vw, 44px); font-weight: 900; letter-spacing: -0.03em; color: var(--lime); }
+    .stat-card:nth-child(2) .stat-num { color: var(--cyan); }
+    .stat-card:nth-child(3) .stat-num { color: var(--pink); }
+    .stat-card:nth-child(4) .stat-num { color: var(--gold); }
+    .stat-label { font-size: 13px; color: var(--text-sub); font-weight: 600; margin-top: 4px; }
+
+    .ratio-wrap {
+      margin-top: 22px;
+      background: rgba(0,0,0,0.34);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+    .ratio-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .ratio-track { height: 14px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.1); display: flex; }
+    .ratio-video { background: linear-gradient(90deg, var(--pink), var(--gold), var(--lime)); height: 100%; }
+    .ratio-photo { background: var(--cyan); height: 100%; }
+
+    /* Monthly Chart */
+    .chart-box {
+      margin-top: 22px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 22px;
+      padding: 20px 18px 16px;
+    }
+    .bars { display: grid; grid-template-columns: repeat(10, 1fr); gap: 10px; align-items: end; height: 220px; padding-top: 20px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; cursor: pointer; }
+    .bar-val { font-size: 11px; font-weight: 800; color: var(--text-sub); margin-bottom: 6px; }
+    .bar-fill { width: 100%; max-width: 48px; min-height: 4px; border-radius: 10px 10px 4px 4px; background: linear-gradient(to top, rgba(255,255,255,0.3), rgba(255,255,255,0.75)); transition: transform 0.2s, filter 0.2s; }
+    .bar-col.peak .bar-fill { background: linear-gradient(to top, var(--emerald), var(--lime)); box-shadow: 0 0 28px rgba(200,255,61,0.48); }
+    .bar-col.mid .bar-fill { background: linear-gradient(to top, #7c3aed, var(--pink)); }
+    .bar-col:hover .bar-fill { transform: scaleX(1.12); filter: brightness(1.18); }
+    .bar-lbl { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--text-dim); }
+    .month-detail {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.08);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Ken Burns Montage Slide */
+    .montage-shell {
+      position: relative;
+      width: 100%;
+      height: clamp(320px, 52vh, 470px);
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: #000;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.68);
+      margin-top: 14px;
+    }
+    .montage-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #050508;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    .montage-img.show {
+      opacity: 1;
+      animation: kenBurns 6.2s ease-in-out forwards;
+    }
+    @keyframes kenBurns {
+      0% { transform: scale(1.0) translate(0, 0); }
+      100% { transform: scale(1.11) translate(-1.2%, -1%); }
+    }
+    .montage-hud {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 20px 22px 16px;
+      background: linear-gradient(to top, rgba(0,0,0,0.86), transparent);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .montage-cap-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+    .montage-cap-title { font-size: 20px; font-weight: 900; margin-top: 2px; }
+    .montage-controls { display: flex; gap: 8px; }
+
+    /* Split event slides */
+    .split { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 28px; align-items: center; }
+    .mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .mini-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .mini-photo { aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); background: #111; cursor: pointer; transition: transform 0.24s; }
+    .mini-photo:hover { transform: scale(1.05); }
+    .mini-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .chip:hover { background: rgba(255,255,255,0.24); transform: translateY(-1px); }
+    .chip.lime { background: var(--lime); color: #090b06; border-color: transparent; }
+
+    /* Cao Bang & Video Theater */
+    .cb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
+    .panel { background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; padding: 20px; }
+    .panel h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--emerald); margin-bottom: 14px; }
+    .dev-row { margin-bottom: 12px; }
+    .dev-row:last-child { margin-bottom: 0; }
+    .dev-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .dev-track { height: 10px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .dev-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--emerald), var(--lime)); }
+
+    .vid-link {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-radius: 13px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      color: #fff; text-decoration: none; margin-bottom: 9px;
+      transition: background 0.2s, transform 0.15s;
+      cursor: pointer;
+    }
+    .vid-link:last-child { margin-bottom: 0; }
+    .vid-link:hover { background: rgba(255,255,255,0.18); transform: translateX(3px); }
+    .vid-name { font-size: 13px; font-weight: 700; word-break: break-word; }
+    .vid-size { font-size: 12px; font-weight: 800; color: var(--lime); white-space: nowrap; }
+
+    /* Cinema Screening Room */
+    .theater-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 0.75fr;
+      gap: 18px;
+      margin-top: 14px;
+      align-items: start;
+    }
+    .screen-wrap {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 0 60px rgba(16,227,158,0.22), 0 24px 60px rgba(0,0,0,0.75);
+    }
+    .screen-wrap video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 410px;
+      display: block;
+      background: #000;
+    }
+    .now-playing {
+      padding: 12px 16px;
+      background: rgba(12,14,20,0.92);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .playlist-box {
+      background: rgba(0,0,0,0.34);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px;
+      padding: 12px;
+      max-height: 455px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pl-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s;
+      text-align: left;
+      color: #fff;
+    }
+    .pl-item:hover { background: rgba(255,255,255,0.14); }
+    .pl-item.active { background: rgba(200,255,61,0.16); border-color: var(--lime); }
+    .pl-title { font-size: 12.5px; font-weight: 800; display: block; }
+    .pl-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; display: block; }
+
+    /* Top 5 */
+    .rank-list { margin-top: 20px; display: flex; flex-direction: column; gap: 11px; }
+    .rank-item {
+      display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 16px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px; padding: 14px 20px;
+    }
+    .rank-num { font-size: 26px; font-weight: 900; color: var(--gold); text-align: center; }
+    .rank-item:nth-child(2) .rank-num { color: var(--cyan); }
+    .rank-item:nth-child(3) .rank-num { color: var(--pink); }
+    .rank-title { font-size: 17px; font-weight: 800; }
+    .rank-sub { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+    .rank-count { font-size: 20px; font-weight: 900; white-space: nowrap; }
+
+    /* Gallery */
+    .gallery-slide { justify-content: flex-start; padding-top: 24px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    .filter-btn { padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .filter-btn.active { background: var(--lime); color: #090b06; border-color: transparent; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; padding-bottom: 14px; }
+    .g-item { aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.16); background: #111; cursor: pointer; position: relative; transition: transform 0.2s; }
+    .g-item:hover { transform: scale(1.04); }
+    .g-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .g-tag { position: absolute; bottom: 6px; left: 6px; padding: 3px 7px; border-radius: 99px; background: rgba(0,0,0,0.72); font-size: 10px; font-weight: 700; }
+
+    /* Finale */
+    .poster-wrap { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 28px; align-items: center; }
+    .poster-card {
+      border-radius: 26px; padding: 28px 24px;
+      background: linear-gradient(150deg, #ffd166 0%, #c8ff3d 48%, #10e39e 100%);
+      color: #09100b;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.6), 0 0 44px rgba(200,255,61,0.22);
+    }
+    .poster-badge { display: inline-block; padding: 5px 12px; border-radius: 99px; background: rgba(0,0,0,0.14); font-size: 11px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 14px; }
+    .poster-title { font-size: 32px; font-weight: 900; line-height: 1.05; letter-spacing: -0.03em; margin-bottom: 14px; }
+    .poster-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 12px; }
+    .p-stat { background: rgba(255,255,255,0.72); border-radius: 14px; padding: 12px; }
+    .p-stat strong { display: block; font-size: 20px; font-weight: 900; }
+    .p-stat span { font-size: 11px; font-weight: 700; color: rgba(0,0,0,0.68); }
+
+    /* Bottom hint */
+    .bottom-hint {
+      position: fixed;
+      bottom: calc(var(--letterbox) + 9px);
+      left: 0; right: 0;
+      z-index: 46;
+      text-align: center;
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.52);
+      pointer-events: none;
+      transition: bottom 0.5s;
+    }
+
+    /* Lightbox */
+    .lightbox { position: fixed; inset: 0; z-index: 150; background: rgba(3,3,6,0.94); backdrop-filter: blur(14px); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 90vw; max-height: 78vh; border-radius: 16px; box-shadow: 0 24px 70px rgba(0,0,0,0.7); object-fit: contain; }
+    .lb-caption { margin-top: 12px; font-size: 14px; color: var(--text-sub); text-align: center; }
+    .lb-btn { position: fixed; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); color: #fff; border-radius: 50%; width: 46px; height: 46px; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .lb-close { top: 20px; right: 20px; }
+    .lb-prev { top: 50%; left: 18px; transform: translateY(-50%); }
+    .lb-next { top: 50%; right: 18px; transform: translateY(-50%); }
+
+    @media (max-width: 860px) {
+      .slide { padding: 22px 18px; border-radius: 20px; }
+      .hero-layout, .split, .poster-wrap, .cb-grid, .theater-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .polaroid-stack { height: 240px; }
+      .polaroid { width: 130px; }
+      .polaroid img { height: 132px; }
+      .nav-arrow { width: 38px; height: 38px; font-size: 18px; }
+      .nav-arrow.prev { left: 6px; }
+      .nav-arrow.next { right: 6px; }
+      .bars { gap: 5px; height: 170px; }
+      .bar-lbl { font-size: 10px; }
+      .playlist-box { max-height: 220px; }
+      body.cinema-bars { --letterbox: 16px; }
+    }
+  </style>
+</head>
+<body class="cinema-bars">
+  <div class="stage-bg" id="stageBg"></div>
+  <div class="spotlight sp-1" id="sp1"></div>
+  <div class="spotlight sp-2" id="sp2"></div>
+  <div class="spotlight sp-3" id="sp3"></div>
+  <canvas id="fx-canvas"></canvas>
+  <div class="film-grain"></div>
+  <div class="vignette"></div>
+  <div class="lens-flare" id="lensFlare"></div>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <canvas id="fireworks-canvas"></canvas>
+  <div class="bar-top"></div>
+  <div class="bar-bottom"></div>
+
+  <!-- CINEMA CURTAIN INTRO -->
+  <div class="curtain" id="curtain">
+    <div class="curtain-eyebrow">A FILM BY YOUR CAMERA ROLL</div>
+    <div class="curtain-title" id="curtainTitle">WRAPPED<br/>2026</div>
+    <div class="curtain-sub" id="curtainSub">
+      243 khoảnh khắc · 25,96 GB · 166 thước phim Cao Bằng.<br/>
+      Bật loa để cảm nhận trọn vẹn nhạc nền, chuyển cảnh &amp; hiệu ứng điện ảnh.
+    </div>
+    <div class="countdown-num" id="countdownNum">3</div>
+    <button class="launch-btn" id="launchBtn" type="button">▶ Khởi chiếu Wrapped 2026</button>
+    <div class="curtain-note" id="curtainNote">100% offline · Chạy trực tiếp ảnh &amp; video trong thư mục 2026</div>
+  </div>
+
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="progress-row" id="progressRow"></div>
+    <div class="header-meta">
+      <div class="brand">
+        <span class="eq-bars" id="eqBars">
+          <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+        </span>
+        WRAPPED 2026 · CINEMA
+      </div>
+      <div class="top-actions">
+        <select class="ctrl-pill" id="trackSelect" aria-label="Chọn nhạc nền">
+          <option value="epic">🎵 Epic Trailer</option>
+          <option value="synth">🎵 Synthwave 2026</option>
+          <option value="lofi">🎵 Lo-Fi Nostalgia</option>
+        </select>
+        <button class="ctrl-pill active" id="musicBtn" type="button">🔊 Nhạc: BẬT</button>
+        <button class="ctrl-pill active" id="barsBtn" type="button">🎬 21:9</button>
+        <button class="ctrl-pill" id="autoBtn" type="button">⏸ Tự chạy: BẬT</button>
+        <span class="ctrl-pill" style="cursor:default;" id="slideCounter">1 / 11</span>
+      </div>
+    </div>
+  </header>
+
+  <button class="nav-arrow prev" id="prevBtn" type="button" aria-label="Trang trước">‹</button>
+  <button class="nav-arrow next" id="nextBtn" type="button" aria-label="Trang sau">›</button>
+
+  <main class="app">
+    <div class="slides-viewport">
+
+      <!-- SLIDE 1: INTRO -->
+      <section class="slide active" data-theme="intro">
+        <div class="hero-layout">
+          <div>
+            <div class="eyebrow reveal">SUẤT CHIẾU ĐẶC BIỆT · 2026</div>
+            <h1 class="hero reveal d1"><span class="grad-text">2026<br/>CỦA BẠN</span></h1>
+            <p class="lead reveal d2">
+              Một năm bùng nổ như phim điện ảnh với <strong>243 khoảnh khắc</strong> gói gọn trong <strong>25,96 GB</strong> — từ Sinh nhật 6.1, tháng 3 ngập ảnh, đến chuyến đi <strong>Cao Bằng</strong> 166 video nghẹt thở.
+            </p>
+            <div class="chip-row reveal d3" style="margin-top:24px;">
+              <button class="cta-btn" type="button" id="startBtn">Bắt đầu hành trình →</button>
+              <button class="ctrl-pill" style="padding:14px 20px; font-size:13.5px;" type="button" id="jumpTheaterBtn">🎬 Vào thẳng Rạp chiếu phim</button>
+            </div>
+          </div>
+          <div class="polaroid-stack reveal d2" id="heroPolaroids">
+            <div class="polaroid p1" data-open="01/Sinh nhật 6.1/Ảnh/HPBD (14).JPG">
+              <img src="./01/Sinh nhật 6.1/Ảnh/HPBD (14).JPG" alt="Sinh nhật 6.1" />
+              <span>Sinh nhật 6.1</span>
+            </div>
+            <div class="polaroid p2" data-open="03/20260314_103038000_iOS.jpg">
+              <img src="./03/20260314_103038000_iOS.jpg" alt="14/03/2026" />
+              <span>14/03/2026</span>
+            </div>
+            <div class="polaroid p3" data-open="04/20260409_032506768_iOS.jpg">
+              <img src="./04/20260409_032506768_iOS.jpg" alt="Tháng 4/2026" />
+              <span>Tháng 4/2026</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: NUMBERS -->
+      <section class="slide" data-theme="numbers">
+        <div class="eyebrow reveal">CON SỐ BIẾT NÓI</div>
+        <h2 class="title reveal d1">Bạn là <span class="grad-text">“đạo diễn”</span><br/>chính hiệu của 2026.</h2>
+        <p class="lead reveal d2">73,7% số tệp và gần như toàn bộ dung lượng cả năm đến từ những thước phim bạn bấm máy.</p>
+        <div class="stats-grid reveal d3">
+          <div class="stat-card"><div class="stat-num" data-target="243">243</div><div class="stat-label">Tổng ảnh &amp; video</div></div>
+          <div class="stat-card"><div class="stat-num" data-target="179">179</div><div class="stat-label">Video (.mov / .mp4)</div></div>
+          <div class="stat-card"><div class="stat-num" data-target="64">64</div><div class="stat-label">Bức ảnh (34 JPG · 30 HEIC)</div></div>
+          <div class="stat-card"><div class="stat-num">25,96</div><div class="stat-label">GB tổng dung lượng</div></div>
+        </div>
+        <div class="ratio-wrap reveal d4">
+          <div class="ratio-head">
+            <span>Video: 26.503,4 MB (99,7%)</span>
+            <span style="color:var(--cyan);">Ảnh: 79,9 MB (0,3%)</span>
+          </div>
+          <div class="ratio-track">
+            <div class="ratio-video" style="width:99.2%;"></div>
+            <div class="ratio-photo" style="width:0.8%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: MONTHLY CHART -->
+      <section class="slide" data-theme="chart">
+        <div class="eyebrow reveal">NHỊP ĐẬP 10 THÁNG (01 → 10)</div>
+        <h2 class="title reveal d1">Tháng 9 bùng nổ<br/><span class="grad-text">171 kỷ niệm.</span></h2>
+        <p class="lead reveal d2">Chạm vào từng cột tháng để nghe hiệu ứng và xem điểm nhấn chi tiết.</p>
+        <div class="chart-box reveal d3">
+          <div class="bars" id="monthBars"></div>
+          <div class="month-detail" id="monthDetail">
+            <span><strong>Tháng 09:</strong> 171 tệp · 25.988,3 MB — 5 ảnh đầu tháng + 166 video Cao Bằng.</span>
+            <span class="chip lime" style="cursor:default;">Đỉnh cao 2026</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: KEN BURNS PHOTO MONTAGE REEL -->
+      <section class="slide" data-theme="montage">
+        <div class="eyebrow reveal">THƯỚC PHIM KÝ ỨC · KEN BURNS REEL</div>
+        <h2 class="title reveal d1" style="margin-bottom:4px;">Chiếu lại 34 bức ảnh thật</h2>
+        <div class="montage-shell reveal d2">
+          <img class="montage-img" id="montageImgA" src="" alt="" />
+          <img class="montage-img" id="montageImgB" src="" alt="" />
+          <div class="montage-hud">
+            <div>
+              <div class="montage-cap-tag" id="montageTag">THÁNG 01 · SINH NHẬT 6.1</div>
+              <div class="montage-cap-title" id="montageTitle">Khoảnh khắc #1 / 34</div>
+            </div>
+            <div class="montage-controls">
+              <button class="ctrl-pill" id="mPrev" type="button">‹ Trước</button>
+              <button class="ctrl-pill active" id="mPlay" type="button">⏸ Đang chiếu</button>
+              <button class="ctrl-pill" id="mNext" type="button">Tiếp ›</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: JANUARY -->
+      <section class="slide" data-theme="jan">
+        <div class="split">
+          <div>
+            <div class="eyebrow reveal">CHƯƠNG 01 · MỞ MÀN</div>
+            <h2 class="title reveal d1">Sinh nhật 6.1<br/>&amp; SN Nga</h2>
+            <p class="lead reveal d2">
+              Ngày <strong>17/01/2026</strong> lưu trọn <strong>16 ảnh + 5 video</strong> tiệc Sinh nhật 6.1 (21 tệp), nối tiếp bằng <strong>3 ảnh HEIC</strong> mừng SN Nga ngày 19/01.
+            </p>
+            <div class="chip-row reveal d3">
+              <button class="chip lime" type="button" data-play-vid="hpbd">▶ Chiếu clip Sinh nhật</button>
+              <a class="chip" href="./01/Sinh nhật 6.1/Video/HPBD (4).MOV" target="_blank">↗ HPBD (4).MOV (111 MB)</a>
+            </div>
+          </div>
+          <div class="mini-grid reveal d2" id="janGrid"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: FEB & MAR -->
+      <section class="slide" data-theme="mar">
+        <div class="split">
+          <div>
+            <div class="eyebrow reveal">CHƯƠNG 02 · NHỊP XUÂN</div>
+            <h2 class="title reveal d1">Tháng 3 ngập tràn<br/>33 khoảnh khắc.</h2>
+            <p class="lead reveal d2">
+              Sau tháng 2 êm đềm (9 tệp), tháng 3 tăng tốc với chùm ảnh <strong>8/3 (14 ảnh HEIC)</strong>, buổi chụp <strong>14/03 (15 ảnh JPG)</strong> và 3 video đáng nhớ.
+            </p>
+            <div class="chip-row reveal d3">
+              <button class="chip lime" type="button" data-play-vid="mar">▶ Chiếu video 17/03</button>
+              <a class="chip" href="./03/20260319_022100000_iOS.MOV" target="_blank">↗ Video 19/03 (48 MB)</a>
+            </div>
+          </div>
+          <div class="mini-grid reveal d2" id="marGrid"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: CAO BANG OVERVIEW -->
+      <section class="slide" data-theme="caobang">
+        <div class="eyebrow reveal">CHƯƠNG 03 · SIÊU PHẨM CỦA NĂM</div>
+        <h2 class="title reveal d1"><span class="grad-text">CAO BẰNG TRIP</span><br/>166 video · 25,37 GB</h2>
+        <p class="lead reveal d2">
+          Chuyến đi cuối tháng 9 (26–29/09) và bản dựng 4K xuất ngày 04/10 chiếm <strong>97,7%</strong> dung lượng cả năm — quay bằng đủ cả iPhone, máy ảnh rời và Flycam DJI!
+        </p>
+        <div class="cb-grid reveal d3">
+          <div class="panel">
+            <h3>Thiết bị quay</h3>
+            <div class="dev-row"><div class="dev-top"><span>iPhone (IMG_)</span><span>112 video · 8,55 GB</span></div><div class="dev-track"><div class="dev-fill" style="width:100%;"></div></div></div>
+            <div class="dev-row"><div class="dev-top"><span>Máy ảnh (MVI_)</span><span>37 video · 12,05 GB</span></div><div class="dev-track"><div class="dev-fill" style="width:33%;"></div></div></div>
+            <div class="dev-row"><div class="dev-top"><span>DJI / Flycam (DJI_)</span><span>13 video · 1,01 GB</span></div><div class="dev-track"><div class="dev-fill" style="width:12%;"></div></div></div>
+            <div class="dev-row"><div class="dev-top"><span>Khác &amp; Final 4K</span><span>4 video · 3,76 GB</span></div><div class="dev-track"><div class="dev-fill" style="width:6%;"></div></div></div>
+          </div>
+          <div class="panel">
+            <h3>Top 3 siêu phẩm nặng đô</h3>
+            <button class="vid-link" style="width:100%;" type="button" data-play-vid="dji3">
+              <span class="vid-name">🎬 Cao Bằng 1 nhấp 0 che 4K.mp4</span><span class="vid-size">3,43 GB</span>
+            </button>
+            <button class="vid-link" style="width:100%;" type="button" data-play-vid="mvi3531">
+              <span class="vid-name">📷 MVI_3837.MP4</span><span class="vid-size">2,74 GB</span>
+            </button>
+            <a class="vid-link" href="./09/Cao Bằng VID/IMG_6607.MOV" target="_blank">
+              <span class="vid-name">📱 IMG_6607.MOV</span><span class="vid-size">1,52 GB</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: EMBEDDED CINEMA SCREENING ROOM -->
+      <section class="slide" data-theme="theater" style="justify-content:flex-start; padding-top:24px;">
+        <div class="eyebrow reveal">RẠP CHIẾU PHIM MINI 2026</div>
+        <h2 class="title reveal d1" style="margin-bottom:4px;">Phòng chiếu lại thước phim thật</h2>
+        <div class="theater-grid reveal d2">
+          <div class="screen-wrap">
+            <video id="cinemaVideo" controls playsinline preload="metadata"></video>
+            <div class="now-playing">
+              <span id="nowPlayingTitle"><strong>Đang chọn:</strong> DJI Flycam Cao Bằng</span>
+              <span style="color:var(--lime); font-weight:700;" id="duckBadge">Auto-Duck Music</span>
+            </div>
+          </div>
+          <div class="playlist-box" id="playlistBox"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: TOP 5 DAYS -->
+      <section class="slide" data-theme="top5">
+        <div class="eyebrow reveal">BẢNG VÀNG NĂNG SUẤT</div>
+        <h2 class="title reveal d1">Top 5 ngày “cháy máy”<br/>nhất năm 2026</h2>
+        <div class="rank-list reveal d2">
+          <div class="rank-item"><div class="rank-num">#1</div><div><div class="rank-title">28/09/2026</div><div class="rank-sub">Ngày bùng nổ nhất chuyến đi Cao Bằng</div></div><div class="rank-count">112 tệp</div></div>
+          <div class="rank-item"><div class="rank-num">#2</div><div><div class="rank-title">27/09/2026</div><div class="rank-sub">Khởi động hành trình Cao Bằng</div></div><div class="rank-count">45 tệp</div></div>
+          <div class="rank-item"><div class="rank-num">#3</div><div><div class="rank-title">17/01/2026</div><div class="rank-sub">Tiệc Sinh nhật 6.1 (16 ảnh + 5 video)</div></div><div class="rank-count">21 tệp</div></div>
+          <div class="rank-item"><div class="rank-num">#4</div><div><div class="rank-title">14/03/2026</div><div class="rank-sub">Chùm ảnh JPG tháng 3</div></div><div class="rank-count">15 tệp</div></div>
+          <div class="rank-item"><div class="rank-num">#5</div><div><div class="rank-title">08/03/2026</div><div class="rank-sub">Kỷ niệm Quốc tế Phụ nữ 8/3</div></div><div class="rank-count">14 tệp</div></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: GALLERY -->
+      <section class="slide gallery-slide" data-theme="gallery">
+        <div class="eyebrow reveal">THƯ VIỆN ẢNH GỐC</div>
+        <h2 class="title reveal d1" style="margin-bottom:4px;">Toàn bộ 34 ảnh JPG/JPEG</h2>
+        <div class="filter-row reveal d2" id="galleryFilters">
+          <button class="filter-btn active" data-filter="all" type="button">Tất cả (34)</button>
+          <button class="filter-btn" data-filter="01" type="button">Tháng 01 · SN 6.1 (16)</button>
+          <button class="filter-btn" data-filter="03" type="button">Tháng 03 · 14/03 (15)</button>
+          <button class="filter-btn" data-filter="04" type="button">Tháng 04 (3)</button>
+        </div>
+        <div class="gallery-grid reveal d3" id="galleryGrid"></div>
+      </section>
+
+      <!-- SLIDE 11: FINALE FIREWORKS -->
+      <section class="slide" data-theme="finale">
+        <div class="poster-wrap">
+          <div class="poster-card reveal">
+            <span class="poster-badge">2026 WRAPPED POSTER</span>
+            <div class="poster-title">Hồ sơ<br/>kỷ niệm 2026</div>
+            <p style="font-size:14px; font-weight:800; opacity:0.86;">Danh hiệu: Đạo diễn của năm 🎬</p>
+            <div class="poster-stats">
+              <div class="p-stat"><strong>243</strong><span>Tổng kỷ niệm</span></div>
+              <div class="p-stat"><strong>25,96 GB</strong><span>Dung lượng</span></div>
+              <div class="p-stat"><strong>Cao Bằng</strong><span>Chuyến đi #1</span></div>
+              <div class="p-stat"><strong>28/09</strong><span>Ngày đỉnh (112 tệp)</span></div>
+            </div>
+          </div>
+          <div class="reveal d2">
+            <div class="eyebrow">HẸN GẶP LẠI PHẦN 2 · 2027</div>
+            <h2 class="title"><span class="grad-text">Cảm ơn 2026</span><br/>đã quá rực rỡ!</h2>
+            <p class="lead">
+              Một năm đầy tiếng cười, những chuyến đi và thước phim đáng nhớ. Chụp màn hình tấm poster bên cạnh để lưu giữ, và bấm pháo hoa bùng nổ nào!
+            </p>
+            <div class="chip-row" style="margin-top:24px;">
+              <button class="cta-btn" id="boomBtn" type="button">🎆 Bắn pháo hoa bùng nổ!</button>
+              <button class="ctrl-pill" style="padding:14px 22px; font-size:13.5px;" id="restartBtn" type="button">↻ Chiếu lại từ đầu</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="bottom-hint">Phím ← / → chuyển cảnh · Space bật/tắt tự chạy · M tắt/bật nhạc · Tự động giảm nhạc khi phát video</div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lb-btn lb-close" id="lbClose" type="button" aria-label="Đóng">✕</button>
+    <button class="lb-btn lb-prev" id="lbPrev" type="button" aria-label="Ảnh trước">‹</button>
+    <img id="lbImg" src="" alt="" />
+    <div class="lb-caption" id="lbCaption"></div>
+    <button class="lb-btn lb-next" id="lbNext" type="button" aria-label="Ảnh sau">›</button>
+  </div>
+
+  <script>
+    // ===================== DATA =====================
+    const MONTHS = [
+      { m: '01', count: 24, size: '213,7 MB', note: 'Sinh nhật 6.1 (16 ảnh + 5 video) & SN Nga (3 ảnh HEIC)' },
+      { m: '02', count: 9, size: '60,6 MB', note: '7 ảnh HEIC + 2 video MOV đầu xuân' },
+      { m: '03', count: 33, size: '119,6 MB', note: '14 ảnh 8/3, 15 ảnh 14/03, 1 ảnh HEIC & 3 video' },
+      { m: '04', count: 4, size: '79,4 MB', note: '3 ảnh JPG & 1 video MOV (77,8 MB)' },
+      { m: '05', count: 0, size: '0 MB', note: 'Khoảng lặng giữa năm' },
+      { m: '06', count: 0, size: '0 MB', note: 'Khoảng lặng giữa năm' },
+      { m: '07', count: 0, size: '0 MB', note: 'Khoảng lặng giữa năm' },
+      { m: '08', count: 2, size: '121,8 MB', note: '2 video MOV (101,7 MB & 20,1 MB)' },
+      { m: '09', count: 171, size: '25.988,3 MB', note: '5 ảnh đầu tháng + 166 video chuyến đi Cao Bằng' },
+      { m: '10', count: 0, size: '0 MB', note: 'Bản dựng Cao Bằng 4K hoàn thiện ngày 04/10' }
+    ];
+
+    const PHOTOS = [
+      { m: '01', label: 'Sinh nhật 6.1 · 1', path: '01/Sinh nhật 6.1/Ảnh/HPBD (1).jpeg' },
+      { m: '01', label: 'Sinh nhật 6.1 · 1b', path: '01/Sinh nhật 6.1/Ảnh/HPBD (1).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 2', path: '01/Sinh nhật 6.1/Ảnh/HPBD (2).jpg' },
+      { m: '01', label: 'Sinh nhật 6.1 · 3', path: '01/Sinh nhật 6.1/Ảnh/HPBD (3).jpg' },
+      { m: '01', label: 'Sinh nhật 6.1 · 4', path: '01/Sinh nhật 6.1/Ảnh/HPBD (4).jpg' },
+      { m: '01', label: 'Sinh nhật 6.1 · 5', path: '01/Sinh nhật 6.1/Ảnh/HPBD (5).jpg' },
+      { m: '01', label: 'Sinh nhật 6.1 · 6', path: '01/Sinh nhật 6.1/Ảnh/HPBD (6).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 7', path: '01/Sinh nhật 6.1/Ảnh/HPBD (7).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 8', path: '01/Sinh nhật 6.1/Ảnh/HPBD (8).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 9', path: '01/Sinh nhật 6.1/Ảnh/HPBD (9).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 10', path: '01/Sinh nhật 6.1/Ảnh/HPBD (10).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 11', path: '01/Sinh nhật 6.1/Ảnh/HPBD (11).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 12', path: '01/Sinh nhật 6.1/Ảnh/HPBD (12).jpg' },
+      { m: '01', label: 'Sinh nhật 6.1 · 13', path: '01/Sinh nhật 6.1/Ảnh/HPBD (13).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 14', path: '01/Sinh nhật 6.1/Ảnh/HPBD (14).JPG' },
+      { m: '01', label: 'Sinh nhật 6.1 · 15', path: '01/Sinh nhật 6.1/Ảnh/HPBD (15).jpg' },
+      { m: '03', label: '14/03/2026 · 1', path: '03/20260314_101559359_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 2', path: '03/20260314_102300000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 3', path: '03/20260314_102312000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 4', path: '03/20260314_102328000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 5', path: '03/20260314_102446000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 6', path: '03/20260314_102519000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 7', path: '03/20260314_102544000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 8', path: '03/20260314_102900000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 9', path: '03/20260314_102933000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 10', path: '03/20260314_102952000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 11', path: '03/20260314_103038000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 12', path: '03/20260314_103100000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 13', path: '03/20260314_103118000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 14', path: '03/20260314_103133000_iOS.jpg' },
+      { m: '03', label: '14/03/2026 · 15', path: '03/20260314_103205000_iOS.jpg' },
+      { m: '04', label: '09/04/2026', path: '04/20260409_032506768_iOS.jpg' },
+      { m: '04', label: '22/04/2026', path: '04/20260422_162911521_iOS.jpg' },
+      { m: '04', label: '23/04/2026', path: '04/20260423_110628592_iOS.jpg' }
+    ];
+
+    const VIDEOS = [
+      { id: 'dji1', title: '🚁 Flycam Cao Bằng · Cảnh 1', meta: '26,0 MB · MP4 · 28/09', path: '09/Cao Bằng VID/DJI_20260928_075146_999_video.mp4' },
+      { id: 'dji2', title: '🚁 Flycam Cao Bằng · Cảnh 2', meta: '26,2 MB · MP4 · 28/09', path: '09/Cao Bằng VID/DJI_20260928_075547_122_video.mp4' },
+      { id: 'dji3', title: '🚁 Flycam Cao Bằng · Toàn cảnh', meta: '59,3 MB · MP4 · 28/09', path: '09/Cao Bằng VID/DJI_20260928_074830_034_video.mp4' },
+      { id: 'mvi3531', title: '📷 Cao Bằng · Máy ảnh (MVI_3531)', meta: '57,2 MB · MP4', path: '09/Cao Bằng VID/MVI_3531.mp4' },
+      { id: 'hpbd', title: '🎂 Sinh nhật 6.1 · Clip ngắn', meta: '1,84 MB · MP4 · 17/01', path: '01/Sinh nhật 6.1/Video/HPBD (1).mp4' },
+      { id: 'mar', title: '🌸 Tháng 3 · 17/03/2026', meta: '28,1 MB · MP4', path: '03/20260317_124048000_iOS.MP4' }
+    ];
+
+    const THEMES = {
+      intro: ['radial-gradient(circle at 18% 20%, #3b136f 0%, #05050a 58%, #020204 100%)', '#ff2e82', '#00d2ff', '#ffd166'],
+      numbers: ['radial-gradient(circle at 80% 15%, #164e63 0%, #05050a 58%, #020204 100%)', '#c8ff3d', '#38e8ff', '#ff4d94'],
+      chart: ['radial-gradient(circle at 20% 80%, #1d144a 0%, #05050a 60%, #020204 100%)', '#7c3aed', '#10e39e', '#ffd166'],
+      montage: ['radial-gradient(circle at 50% 25%, #3d1d12 0%, #050508 60%, #020203 100%)', '#ffd166', '#ff4d94', '#7c3aed'],
+      jan: ['radial-gradient(circle at 75% 25%, #5c1637 0%, #05050a 58%, #020204 100%)', '#ff4d94', '#ffd166', '#7c3aed'],
+      mar: ['radial-gradient(circle at 25% 25%, #3c1657 0%, #05050a 58%, #020204 100%)', '#c084fc', '#38e8ff', '#ff4d94'],
+      caobang: ['radial-gradient(circle at 20% 25%, #064e3b 0%, #030b08 58%, #020403 100%)', '#10e39e', '#c8ff3d', '#0ea5e9'],
+      theater: ['radial-gradient(circle at 50% 10%, #0f172a 0%, #030407 62%, #000 100%)', '#10e39e', '#38e8ff', '#c8ff3d'],
+      top5: ['radial-gradient(circle at 80% 20%, #4c1d95 0%, #05050a 60%, #020204 100%)', '#ffd166', '#ff4d94', '#38e8ff'],
+      gallery: ['radial-gradient(circle at 50% 10%, #1e293b 0%, #05060a 62%, #020204 100%)', '#38e8ff', '#a855f7', '#10e39e'],
+      finale: ['radial-gradient(circle at 20% 20%, #065f46 0%, #05080a 58%, #020304 100%)', '#c8ff3d', '#ffd166', '#10e39e']
+    };
+
+    // ===================== WEB AUDIO ENGINE =====================
+    let audioCtx = null;
+    let masterGain = null;
+    let musicGain = null;
+    let musicEnabled = true;
+    let currentTrack = 'epic';
+    let beatTimer = null;
+    let stepIdx = 0;
+
+    function initAudio() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.72;
+      masterGain.connect(audioCtx.destination);
+
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = musicEnabled ? 0.55 : 0.0;
+      musicGain.connect(masterGain);
+    }
+
+    function setMusicDuck(ducked) {
+      if (!audioCtx || !musicGain) return;
+      const target = !musicEnabled ? 0 : (ducked ? 0.06 : 0.55);
+      musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.25);
+    }
+
+    function playNote(freq, dur, type = 'sine', vol = 0.12, dest = musicGain) {
+      if (!audioCtx || !dest) return;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.04);
+    }
+
+    function playKick(vol = 0.36) {
+      if (!audioCtx || !musicGain) return;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.frequency.setValueAtTime(135, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(38, audioCtx.currentTime + 0.18);
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.26);
+      osc.connect(g);
+      g.connect(musicGain);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.28);
+    }
+
+    function startMusicLoop() {
+      stopMusicLoop();
+      if (!audioCtx) return;
+      const bpm = currentTrack === 'synth' ? 116 : (currentTrack === 'lofi' ? 76 : 96);
+      const stepMs = (60 / bpm / 2) * 1000;
+
+      const progressions = {
+        epic: [
+          [110, 164.81, 220, 261.63],   // Am
+          [87.31, 130.81, 174.61, 220], // F
+          [130.81, 196.00, 261.63, 329.63], // C
+          [98.00, 146.83, 196.00, 246.94]   // G
+        ],
+        synth: [
+          [130.81, 196.00, 261.63, 329.63],
+          [110.00, 164.81, 220.00, 261.63],
+          [87.31, 130.81, 174.61, 220.00],
+          [98.00, 146.83, 196.00, 246.94]
+        ],
+        lofi: [
+          [130.81, 164.81, 196.00, 246.94],
+          [110.00, 130.81, 164.81, 196.00],
+          [146.83, 174.61, 220.00, 261.63],
+          [98.00, 123.47, 146.83, 174.61]
+        ]
+      };
+
+      beatTimer = setInterval(() => {
+        if (!musicEnabled || audioCtx.state !== 'running') return;
+        const bar = Math.floor(stepIdx / 8) % 4;
+        const s = stepIdx % 8;
+        const chord = progressions[currentTrack][bar];
+
+        // Pad chord on beat 1
+        if (s === 0) {
+          chord.forEach(f => playNote(f, (stepMs * 7.8) / 1000, currentTrack === 'synth' ? 'sawtooth' : 'triangle', currentTrack === 'lofi' ? 0.045 : 0.038));
+        }
+
+        if (currentTrack === 'epic') {
+          if (s === 0 || s === 3 || s === 4 || s === 6) playKick(s === 0 ? 0.38 : 0.24);
+          if (s % 2 === 0) playNote(chord[s % 4] * 2, 0.32, 'triangle', 0.055);
+        } else if (currentTrack === 'synth') {
+          if (s % 2 === 0) playKick(0.32);
+          playNote(chord[s % 4] * (s >= 4 ? 2 : 1), 0.2, 'sawtooth', 0.045);
+        } else {
+          if (s === 0 || s === 5) playKick(0.18);
+          if (s === 2 || s === 6) playNote(chord[2] * 2, 0.55, 'sine', 0.04);
+        }
+
+        stepIdx++;
+      }, stepMs);
+    }
+
+    function stopMusicLoop() {
+      if (beatTimer) { clearInterval(beatTimer); beatTimer = null; }
+    }
+
+    // SFX
+    function sfxTransition() {
+      if (!audioCtx || !masterGain || !musicEnabled) return;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(42, audioCtx.currentTime + 0.32);
+      g.gain.setValueAtTime(0.28, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.38);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+
+      // Soft airy sweep
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.28, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(450, audioCtx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(2200, audioCtx.currentTime + 0.22);
+      const ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(0.11, audioCtx.currentTime);
+      ng.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
+      noise.connect(filter); filter.connect(ng); ng.connect(masterGain);
+      noise.start();
+    }
+
+    function sfxShutter() {
+      if (!audioCtx || !masterGain || !musicEnabled) return;
+      playNote(920, 0.05, 'triangle', 0.14, masterGain);
+      setTimeout(() => playNote(520, 0.06, 'sine', 0.09, masterGain), 30);
+    }
+
+    function sfxBeep(freq = 660) {
+      if (!audioCtx || !masterGain || !musicEnabled) return;
+      playNote(freq, 0.18, 'triangle', 0.22, masterGain);
+    }
+
+    function sfxBoom() {
+      if (!audioCtx || !masterGain || !musicEnabled) return;
+      playKick(0.5);
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.45, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+      const src = audioCtx.createBufferSource(); src.buffer = buf;
+      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.22, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+      src.connect(g); g.connect(masterGain); src.start();
+    }
+
+    // EQ Visualizer Animation
+    const eqBars = Array.from(document.querySelectorAll('.eq-bar'));
+    setInterval(() => {
+      eqBars.forEach((b) => {
+        const h = musicEnabled && audioCtx && audioCtx.state === 'running' ? (4 + Math.random() * 11) : 3;
+        b.style.height = h + 'px';
+      });
+    }, 120);
+
+    // ===================== VISUAL FX =====================
+    const flashOverlay = document.getElementById('flashOverlay');
+    const lensFlare = document.getElementById('lensFlare');
+
+    function triggerLightFX() {
+      flashOverlay.classList.remove('fire');
+      lensFlare.classList.remove('sweep');
+      void flashOverlay.offsetWidth;
+      flashOverlay.classList.add('fire');
+      lensFlare.classList.add('sweep');
+    }
+
+    // Floating Golden Dust / Bokeh Particles
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fctx = fxCanvas.getContext('2d');
+    let dust = [];
+    function resizeFX() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+      fwCanvas.width = window.innerWidth;
+      fwCanvas.height = window.innerHeight;
+    }
+    const fwCanvas = document.getElementById('fireworks-canvas');
+    const fwCtx = fwCanvas.getContext('2d');
+    window.addEventListener('resize', resizeFX);
+    resizeFX();
+
+    for (let i = 0; i < 42; i++) {
+      dust.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.5 + Math.random() * 3.8,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -0.25 - Math.random() * 0.55,
+        a: 0.14 + Math.random() * 0.42
+      });
+    }
+    function tickDust() {
+      fctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      dust.forEach((p) => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < -10) { p.y = fxCanvas.height + 10; p.x = Math.random() * fxCanvas.width; }
+        fctx.beginPath();
+        fctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        fctx.fillStyle = `rgba(255, 226, 150, ${p.a})`;
+        fctx.fill();
+      });
+      requestAnimationFrame(tickDust);
+    }
+    tickDust();
+
+    // Fireworks + Confetti
+    let sparks = [];
+    let fwRunning = false;
+    function spawnFirework(cx, cy) {
+      const colors = ['#c8ff3d', '#ffd166', '#ff4d94', '#38e8ff', '#10e39e', '#ffffff'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0; i < 55; i++) {
+        const ang = (Math.PI * 2 * i) / 55 + (Math.random() - 0.5) * 0.2;
+        const spd = 2.2 + Math.random() * 6.4;
+        sparks.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color, size: 2.2 + Math.random() * 2.8 });
+      }
+      sfxBoom();
+      if (!fwRunning) { fwRunning = true; tickFireworks(); }
+    }
+    function launchGrandFireworks() {
+      [0, 260, 520, 820].forEach((d) => {
+        setTimeout(() => {
+          spawnFirework(window.innerWidth * (0.2 + Math.random() * 0.6), window.innerHeight * (0.2 + Math.random() * 0.35));
+        }, d);
+      });
+    }
+    function tickFireworks() {
+      fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+      sparks.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.vx *= 0.985; p.life -= 0.014;
+        fwCtx.globalAlpha = Math.max(0, p.life);
+        fwCtx.fillStyle = p.color;
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fwCtx.fill();
+      });
+      fwCtx.globalAlpha = 1;
+      sparks = sparks.filter(p => p.life > 0);
+      if (sparks.length > 0) requestAnimationFrame(tickFireworks);
+      else { fwRunning = false; fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height); }
+    }
+
+    // ===================== SLIDES & UI =====================
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const progressRow = document.getElementById('progressRow');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const autoBtn = document.getElementById('autoBtn');
+    const musicBtn = document.getElementById('musicBtn');
+    const barsBtn = document.getElementById('barsBtn');
+    const trackSelect = document.getElementById('trackSelect');
+    const slideCounter = document.getElementById('slideCounter');
+    const stageBg = document.getElementById('stageBg');
+    const sp1 = document.getElementById('sp1');
+    const sp2 = document.getElementById('sp2');
+    const sp3 = document.getElementById('sp3');
+
+    let current = 0;
+    let autoPlay = true;
+    let timer = null;
+    let started = false;
+    const AUTO_MS = 8200;
+
+    slides.forEach((_, i) => {
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.innerHTML = '<div class="seg-fill"></div>';
+      seg.addEventListener('click', () => goTo(i));
+      progressRow.appendChild(seg);
+    });
+    const segs = Array.from(progressRow.querySelectorAll('.seg'));
+
+    // Monthly bars
+    const monthBars = document.getElementById('monthBars');
+    const monthDetail = document.getElementById('monthDetail');
+    MONTHS.forEach((item) => {
+      const col = document.createElement('div');
+      col.className = 'bar-col' + (item.m === '09' ? ' peak' : (item.m === '03' || item.m === '01' ? ' mid' : ''));
+      const pct = item.count === 0 ? 3 : Math.max(8, Math.round((item.count / 171) * 100));
+      col.innerHTML = `<div class="bar-val">${item.count}</div><div class="bar-fill" style="height:${pct}%;"></div><div class="bar-lbl">T${item.m}</div>`;
+      col.addEventListener('click', () => {
+        sfxShutter();
+        const badge = item.m === '09' ? '<span class="chip lime" style="cursor:default;">Đỉnh cao 2026</span>' : `<span class="chip" style="cursor:default;">${item.size}</span>`;
+        monthDetail.innerHTML = `<span><strong>Tháng ${item.m}:</strong> ${item.count} tệp · ${item.size} — ${item.note}.</span>${badge}`;
+      });
+      monthBars.appendChild(col);
+    });
+
+    // Mini grids
+    function fillMini(id, subset) {
+      const el = document.getElementById(id);
+      subset.forEach((p) => {
+        const div = document.createElement('div');
+        div.className = 'mini-photo';
+        div.innerHTML = `<img src="./${p.path}" alt="${p.label}" loading="lazy" />`;
+        div.addEventListener('click', () => openLightbox(PHOTOS, PHOTOS.indexOf(p)));
+        el.appendChild(div);
+      });
+    }
+    fillMini('janGrid', PHOTOS.filter(p => p.m === '01').slice(0, 6));
+    fillMini('marGrid', PHOTOS.filter(p => p.m === '03').slice(0, 6));
+
+    document.querySelectorAll('#heroPolaroids .polaroid').forEach((el) => {
+      el.addEventListener('click', () => {
+        const idx = PHOTOS.findIndex(p => p.path === el.getAttribute('data-open'));
+        if (idx >= 0) openLightbox(PHOTOS, idx);
+      });
+    });
+
+    // Ken Burns Photo Montage
+    let mIdx = 0;
+    let mPlaying = true;
+    let mUseA = true;
+    let mTimer = null;
+    const mImgA = document.getElementById('montageImgA');
+    const mImgB = document.getElementById('montageImgB');
+    const mTag = document.getElementById('montageTag');
+    const mTitle = document.getElementById('montageTitle');
+    const mPlayBtn = document.getElementById('mPlay');
+
+    function showMontageSlide(i) {
+      mIdx = (i + PHOTOS.length) % PHOTOS.length;
+      const p = PHOTOS[mIdx];
+      const nextEl = mUseA ? mImgA : mImgB;
+      const prevEl = mUseA ? mImgB : mImgA;
+      mUseA = !mUseA;
+      nextEl.src = './' + p.path;
+      nextEl.classList.remove('show');
+      void nextEl.offsetWidth;
+      nextEl.classList.add('show');
+      prevEl.classList.remove('show');
+      const monthName = p.m === '01' ? 'THÁNG 01 · SINH NHẬT 6.1' : (p.m === '03' ? 'THÁNG 03 · 14/03/2026' : 'THÁNG 04 · 2026');
+      mTag.textContent = monthName;
+      mTitle.textContent = `${p.label}  (${mIdx + 1} / ${PHOTOS.length})`;
+    }
+    function startMontage() {
+      stopMontage();
+      if (!mPlaying) return;
+      mTimer = setInterval(() => showMontageSlide(mIdx + 1), 4200);
+    }
+    function stopMontage() { if (mTimer) { clearInterval(mTimer); mTimer = null; } }
+    document.getElementById('mPrev').addEventListener('click', () => { sfxShutter(); showMontageSlide(mIdx - 1); startMontage(); });
+    document.getElementById('mNext').addEventListener('click', () => { sfxShutter(); showMontageSlide(mIdx + 1); startMontage(); });
+    mPlayBtn.addEventListener('click', () => {
+      mPlaying = !mPlaying;
+      mPlayBtn.textContent = mPlaying ? '⏸ Đang chiếu' : '▶ Tiếp tục';
+      mPlayBtn.classList.toggle('active', mPlaying);
+      if (mPlaying) startMontage(); else stopMontage();
+    });
+    showMontageSlide(0);
+
+    // Cinema Screening Room (Real HTML5 Video Player)
+    const cinemaVideo = document.getElementById('cinemaVideo');
+    const playlistBox = document.getElementById('playlistBox');
+    const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+    let activeVidIdx = 0;
+
+    function loadVideo(idx, autoStart = true) {
+      activeVidIdx = idx;
+      const v = VIDEOS[idx];
+      cinemaVideo.src = './' + v.path;
+      nowPlayingTitle.innerHTML = `<strong>Đang chiếu:</strong> ${v.title} (${v.meta})`;
+      Array.from(playlistBox.querySelectorAll('.pl-item')).forEach((el, i) => el.classList.toggle('active', i === idx));
+      if (autoStart) cinemaVideo.play().catch(() => {});
+    }
+
+    VIDEOS.forEach((v, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pl-item' + (idx === 0 ? ' active' : '');
+      btn.innerHTML = `<span class="pl-title">${v.title}</span><span class="pl-meta">${v.meta}</span>`;
+      btn.addEventListener('click', () => { sfxTransition(); loadVideo(idx, true); });
+      playlistBox.appendChild(btn);
+    });
+    loadVideo(0, false);
+
+    cinemaVideo.addEventListener('play', () => { setMusicDuck(true); pauseAuto(); });
+    cinemaVideo.addEventListener('pause', () => { setMusicDuck(false); });
+    cinemaVideo.addEventListener('ended', () => { setMusicDuck(false); });
+
+    document.querySelectorAll('[data-play-vid]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-play-vid');
+        const idx = VIDEOS.findIndex(v => v.id === id);
+        goTo(7);
+        if (idx >= 0) loadVideo(idx, true);
+      });
+    });
+
+    // Full Gallery
+    const galleryGrid = document.getElementById('galleryGrid');
+    function renderGallery(filter) {
+      const list = filter === 'all' ? PHOTOS : PHOTOS.filter(p => p.m === filter);
+      galleryGrid.innerHTML = '';
+      list.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'g-item';
+        card.innerHTML = `<img src="./${p.path}" alt="${p.label}" loading="lazy" /><span class="g-tag">${p.label}</span>`;
+        card.addEventListener('click', () => openLightbox(list, idx));
+        galleryGrid.appendChild(card);
+      });
+    }
+    renderGallery('all');
+    document.querySelectorAll('#galleryFilters .filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#galleryFilters .filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGallery(btn.getAttribute('data-filter'));
+      });
+    });
+
+    // Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbCaption = document.getElementById('lbCaption');
+    let lbList = [...PHOTOS];
+    let lbIndex = 0;
+
+    function openLightbox(list, idx) {
+      sfxShutter();
+      lbList = list; lbIndex = idx; showLb();
+      lightbox.classList.add('open');
+      pauseAuto();
+    }
+    function showLb() {
+      const p = lbList[lbIndex];
+      if (!p) return;
+      lbImg.src = './' + p.path;
+      lbCaption.textContent = `${p.label} — ${p.path}`;
+    }
+    function closeLightbox() { lightbox.classList.remove('open'); restartTimer(); }
+    document.getElementById('lbClose').addEventListener('click', closeLightbox);
+    document.getElementById('lbPrev').addEventListener('click', () => { sfxShutter(); lbIndex = (lbIndex - 1 + lbList.length) % lbList.length; showLb(); });
+    document.getElementById('lbNext').addEventListener('click', () => { sfxShutter(); lbIndex = (lbIndex + 1) % lbList.length; showLb(); });
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+
+    // Navigation & Theme
+    function applyTheme(name) {
+      const t = THEMES[name] || THEMES.intro;
+      stageBg.style.background = t[0];
+      sp1.style.background = t[1];
+      sp2.style.background = t[2];
+      sp3.style.background = t[3];
+    }
+
+    function updateProgress() {
+      segs.forEach((s, i) => {
+        const fill = s.querySelector('.seg-fill');
+        if (i < current) fill.style.width = '100%';
+        else if (i > current) fill.style.width = '0%';
+        else fill.style.width = '100%';
+      });
+    }
+
+    function goTo(index) {
+      const next = Math.max(0, Math.min(slides.length - 1, index));
+      if (next !== current && started) {
+        triggerLightFX();
+        sfxTransition();
+      }
+      if (current === 7 && next !== 7 && !cinemaVideo.paused) cinemaVideo.pause();
+      current = next;
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      applyTheme(slides[current].getAttribute('data-theme'));
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+      slideCounter.textContent = `${current + 1} / ${slides.length}`;
+      if (current === 3) startMontage(); else stopMontage();
+      if (current === slides.length - 1 && started) launchGrandFireworks();
+      updateProgress();
+      restartTimer();
+    }
+
+    function pauseAuto() { if (timer) { clearTimeout(timer); timer = null; } }
+    function restartTimer() {
+      pauseAuto();
+      if (!started || !autoPlay || current === slides.length - 1 || current === 3 || current === 7 || current === 9 || lightbox.classList.contains('open')) return;
+      timer = setTimeout(() => goTo(current + 1), AUTO_MS);
+    }
+
+    prevBtn.addEventListener('click', () => goTo(current - 1));
+    nextBtn.addEventListener('click', () => goTo(current + 1));
+    document.getElementById('startBtn').addEventListener('click', () => goTo(1));
+    document.getElementById('jumpTheaterBtn').addEventListener('click', () => goTo(7));
+    document.getElementById('restartBtn').addEventListener('click', () => goTo(0));
+    document.getElementById('boomBtn').addEventListener('click', launchGrandFireworks);
+
+    autoBtn.addEventListener('click', () => {
+      autoPlay = !autoPlay;
+      autoBtn.textContent = autoPlay ? '⏸ Tự chạy: BẬT' : '▶ Tự chạy: TẮT';
+      restartTimer();
+    });
+
+    musicBtn.addEventListener('click', () => {
+      initAudio();
+      musicEnabled = !musicEnabled;
+      musicBtn.textContent = musicEnabled ? '🔊 Nhạc: BẬT' : '🔇 Nhạc: TẮT';
+      musicBtn.classList.toggle('active', musicEnabled);
+      setMusicDuck(!cinemaVideo.paused);
+    });
+
+    trackSelect.addEventListener('change', (e) => {
+      initAudio();
+      currentTrack = e.target.value;
+      if (started) startMusicLoop();
+    });
+
+    barsBtn.addEventListener('click', () => {
+      const on = document.body.classList.toggle('cinema-bars');
+      barsBtn.classList.toggle('active', on);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!started) return;
+      if (lightbox.classList.contains('open')) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') { lbIndex = (lbIndex - 1 + lbList.length) % lbList.length; showLb(); }
+        if (e.key === 'ArrowRight') { lbIndex = (lbIndex + 1) % lbList.length; showLb(); }
+        return;
+      }
+      if (e.key === 'ArrowRight') goTo(current + 1);
+      if (e.key === 'ArrowLeft') goTo(current - 1);
+      if (e.key === ' ') { e.preventDefault(); autoBtn.click(); }
+      if (e.key.toLowerCase() === 'm') musicBtn.click();
+    });
+
+    // ===================== CURTAIN LAUNCH COUNTDOWN =====================
+    const curtain = document.getElementById('curtain');
+    const launchBtn = document.getElementById('launchBtn');
+    const countdownNum = document.getElementById('countdownNum');
+    const curtainTitle = document.getElementById('curtainTitle');
+    const curtainSub = document.getElementById('curtainSub');
+    const curtainNote = document.getElementById('curtainNote');
+
+    launchBtn.addEventListener('click', () => {
+      initAudio();
+      launchBtn.style.display = 'none';
+      curtainTitle.style.display = 'none';
+      curtainSub.style.display = 'none';
+      curtainNote.style.display = 'none';
+      countdownNum.style.display = 'block';
+
+      const steps = ['3', '2', '1', 'ACTION!'];
+      let i = 0;
+      function tick() {
+        countdownNum.textContent = steps[i];
+        countdownNum.style.animation = 'none';
+        void countdownNum.offsetWidth;
+        countdownNum.style.animation = 'pulsePop 0.68s ease';
+        sfxBeep(i === 3 ? 880 : 440 + i * 90);
+        if (i === 3) {
+          sfxBoom();
+          triggerLightFX();
+          setTimeout(() => {
+            curtain.classList.add('hidden');
+            started = true;
+            startMusicLoop();
+            restartTimer();
+          }, 520);
+          return;
+        }
+        i++;
+        setTimeout(tick, 680);
+      }
+      tick();
+    });
+
+    // Init
+    goTo(0);
+  </script>
+</body>
+</html>
+
